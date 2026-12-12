@@ -1,0 +1,19 @@
+/* DashWidgets */
+.dashwidgets-container { padding: 6px 8px; min-height: 40px; }
+.dashwidgets-msg { padding: 10px; text-align: center; }
+.dashwidgets-msg.error { color: #b03a2e; }
+.dashwidgets-chart { position: relative; height: 260px; }
+.dashwidgets-list { list-style: none; margin: 0; padding: 0; }
+.dashwidgets-list li { padding: 4px 2px; border-bottom: 1px solid rgba(128,128,128,.2); }
+.dashwidgets-list li:last-child { border-bottom: 0; }
+.dashwidgets-tablewrap { max-height: 360px; overflow: auto; }
+
+/* Admin card */
+.dw-admin table.dw-builder { width: 100%; }
+.dw-admin table.dw-builder td { padding: 3px 4px; }
+.dw-admin .dw-hidden { display: none; }
+.dw-admin .dw-preview { max-height: 320px; overflow: auto; margin-top: 8px; }
+.dw-admin textarea#dw_sql { width: 100%; min-height: 160px; font-family: monospace; }
+.dw-admin .dw-errors { color: #b03a2e; margin: 6px 0; }
+.dw-admin .dw-ok { color: #2a7d3f; margin: 6px 0; }
+.dw-admin pre.dw-generated { white-space: pre-wrap; background: rgba(128,128,128,.1); padding: 6px; }
