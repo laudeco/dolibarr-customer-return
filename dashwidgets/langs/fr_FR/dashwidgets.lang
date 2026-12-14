@@ -107,3 +107,59 @@ DashWidgetErrListColumns=Une liste doit retourner une seule colonne, ou deux col
 DashWidgetErrXColumn=Choisissez la colonne X (elle doit exister dans la requête)
 DashWidgetErrYColumn=Choisissez au moins une colonne Y
 DashWidgetErrYColumnUnknown=La colonne Y « %s » n'existe pas dans la requête
+DashWidgetGroupCharts=Graphiques
+DashWidgetGroupIndicators=Indicateurs
+DashWidgetGroupLists=Listes et tableaux
+DashWidgetGroupOther=Autres
+DashWidgetTypeHBar=Graphique en barres horizontales
+DashWidgetTypeStacked=Graphique en barres empilées
+DashWidgetTypeArea=Graphique en aires
+DashWidgetTypeDoughnut=Graphique en anneau
+DashWidgetTypeKpi=KPI (chiffre clé)
+DashWidgetTypeKpiTrend=KPI avec tendance
+DashWidgetTypeGauge=Jauge / progression
+DashWidgetTypeCounters=Rangée de compteurs
+DashWidgetTypeTopN=Top N (classement)
+DashWidgetTypePivot=Tableau croisé
+DashWidgetTypeShortcuts=Raccourcis
+DashWidgetErrNoShortcut=Ajoutez au moins un raccourci (libellé et lien)
+DashWidgetErrTrendColumns=Un KPI avec tendance doit retourner au moins 2 colonnes : valeur actuelle, valeur précédente
+DashWidgetErrTopNColumns=Un Top N doit retourner exactement 2 colonnes (libellé, valeur), plus éventuellement « <libellé>_url »
+DashWidgetErrPivotColumns=Un tableau croisé doit retourner exactement 3 colonnes (ligne, colonne, valeur)
+DashWidgetDisplayOptions=Options d'affichage
+DashWidgetRefresh=Actualisation automatique (secondes)
+DashWidgetRefreshHelp=0 = désactivée, minimum 10 secondes. Suspendue quand l'onglet est masqué.
+DashWidgetUnit=Unité
+DashWidgetDecimals=Décimales
+DashWidgetThresholds=Seuils de couleur
+DashWidgetHigherBetter=Plus haut = mieux
+DashWidgetLowerBetter=Plus bas = mieux
+DashWidgetThrWarn=Alerte (orange)
+DashWidgetThrCrit=Critique (rouge)
+DashWidgetThresholdsHelp=Optionnel. Jauge : seuils en pourcentage de l'objectif. KPI avec tendance : seul le sens (mieux / moins bien) est utilisé.
+DashWidgetTarget=Objectif
+DashWidgetTargetHelp=Valeur fixe utilisée si la requête ne retourne pas de 2e colonne (objectif)
+DashWidgetTableOptions=Tableau
+DashWidgetSearchable=Recherche
+DashWidgetSortable=Tri par colonne
+DashWidgetAutoFormat=Format auto (nombres, dates)
+DashWidgetColorRules=Couleurs conditionnelles
+DashWidgetAddRule=Ajouter une règle
+DashWidgetShortcutsList=Raccourcis
+DashWidgetAddShortcut=Ajouter un raccourci
+DashWidgetShortcutsHelp=Lien : chemin Dolibarr commençant par « / » (ex. /commande/card.php?action=create) ou URL http(s).
+DashWidgetShortcutLabel=Libellé
+DashWidgetShortcutUrl=Lien
+DashWidgetValue=Valeur
+DashWidgetColorGreen=vert
+DashWidgetColorOrange=orange
+DashWidgetColorRed=rouge
+DashWidgetColorBlue=bleu
+DashWidgetColorGrey=gris
+DashWidgetKpiHelp=KPI : la requête retourne une ligne ; la 1re colonne est la valeur affichée (une colonne « <nom>_url » la rend cliquable).
+DashWidgetKpiTrendHelp=KPI avec tendance : 1re colonne = valeur actuelle, 2e colonne = valeur de la période précédente. La variation en % est calculée.
+DashWidgetGaugeHelp=Jauge : 1re colonne = valeur, 2e colonne (optionnelle) = objectif; sinon utilisez le champ « Objectif ».
+DashWidgetCountersHelp=Compteurs : la 1re ligne est utilisée, chaque colonne devient un compteur (libellé = nom de la colonne).
+DashWidgetTopNHelp=Top N : 2 colonnes (libellé, valeur), triées par la requête (ORDER BY ... DESC LIMIT N). Une colonne « <libellé>_url » rend le libellé cliquable.
+DashWidgetPivotHelp=Tableau croisé : 3 colonnes (ligne, colonne, valeur). Les valeurs répétées sont additionnées, avec totaux par ligne et par colonne.
+DashWidgetStackedHelp=Barres empilées : choisissez plusieurs colonnes Y, elles seront cumulées pour chaque valeur de X.

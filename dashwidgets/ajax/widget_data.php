@@ -83,6 +83,10 @@ if ($widget->fetch($id) <= 0 || !$widget->active) {
 	dashwidgetsJson(array('ok' => false, 'error' => $langs->trans('DashWidgetNotFound')), 404);
 }
 
+if (!$widget->needsQuery()) {
+	dashwidgetsJson($widget->buildShortcutsPayload());
+}
+
 try {
 	$sql = $widget->getRuntimeSql();
 } catch (InvalidArgumentException $e) {
@@ -95,4 +99,5 @@ if ($result['error'] !== '') {
 	dashwidgetsJson(array('ok' => false, 'error' => !empty($user->admin) ? $result['error'] : $langs->trans('DashWidgetLoadError')), 500);
 }
 
-dashwidgetsJson($widget->buildPayload($result));
+$payload = $widget->buildPayload($result);
+dashwidgetsJson($payload, !empty($payload['ok']) ? 200 : 500);

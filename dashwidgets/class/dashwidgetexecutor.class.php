@@ -137,6 +137,8 @@ class DashWidgetExecutor
 			return array($langs->trans('DashWidgetErrNoResultColumns'));
 		}
 
+		$plain = self::plainColumns($columns);
+
 		switch ($type) {
 			case 'list':
 				$ok = (count($columns) === 1)
@@ -147,8 +149,12 @@ class DashWidgetExecutor
 				break;
 
 			case 'bar':
+			case 'hbar':
+			case 'stacked':
 			case 'line':
+			case 'area':
 			case 'pie':
+			case 'doughnut':
 				if ($x === '' || !in_array($x, $columns, true)) {
 					$errors[] = $langs->trans('DashWidgetErrXColumn');
 				}
@@ -159,6 +165,33 @@ class DashWidgetExecutor
 					if (!in_array($y, $columns, true)) {
 						$errors[] = $langs->trans('DashWidgetErrYColumnUnknown', $y);
 					}
+				}
+				break;
+
+			case 'kpi':
+			case 'gauge':
+			case 'counters':
+				// kpi / gauge: 1st column = value (gauge: optional 2nd = target). counters: one counter per column.
+				if (!$plain) {
+					$errors[] = $langs->trans('DashWidgetErrNoResultColumns');
+				}
+				break;
+
+			case 'kpi_trend':
+				if (count($plain) < 2) {
+					$errors[] = $langs->trans('DashWidgetErrTrendColumns');
+				}
+				break;
+
+			case 'topn':
+				if (count($plain) !== 2) {
+					$errors[] = $langs->trans('DashWidgetErrTopNColumns');
+				}
+				break;
+
+			case 'pivot':
+				if (count($plain) !== 3) {
+					$errors[] = $langs->trans('DashWidgetErrPivotColumns');
 				}
 				break;
 
@@ -181,5 +214,23 @@ class DashWidgetExecutor
 	public static function isUrlColumn($name)
 	{
 		return strlen($name) > 4 && substr($name, -4) === '_url';
+	}
+
+	/**
+	 * Indexes of the columns that are not the "_url" link of another column.
+	 *
+	 * @param  string[] $columns Column names
+	 * @return int[]
+	 */
+	public static function plainColumns(array $columns)
+	{
+		$plain = array();
+		foreach ($columns as $i => $name) {
+			if (self::isUrlColumn($name) && array_search(substr($name, 0, -4), $columns, true) !== false) {
+				continue;
+			}
+			$plain[] = $i;
+		}
+		return $plain;
 	}
 }

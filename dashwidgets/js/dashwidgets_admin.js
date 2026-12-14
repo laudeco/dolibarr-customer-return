@@ -135,20 +135,66 @@
 			refreshOrder();
 		}
 
+		/* Colour rules (tables) ------------------------------------ */
+		var rulesT = $('dw_rules');
+		var shortcutsT = $('dw_shortcuts');
+		function addRule(v) {
+			v = v || {};
+			var tr = el('tr');
+			tr.appendChild(td(el('input', { type: 'text', name: 'rule_col[]', placeholder: C.i18n.column, 'class': 'maxwidth150', value: v.col || '' })));
+			tr.appendChild(td(simpleSelect('rule_op[]', C.i18n.ruleOps, v.op || 'gt')));
+			tr.appendChild(td(el('input', { type: 'text', name: 'rule_val[]', placeholder: C.i18n.valuePlaceholder, 'class': 'maxwidth100', value: v.val || '' })));
+			tr.appendChild(td(simpleSelect('rule_color[]', C.i18n.colors, v.color || 'green')));
+			tr.appendChild(td(removeBtn(tr)));
+			rulesT.appendChild(tr);
+		}
+		function addShortcut(v) {
+			v = v || {};
+			var tr = el('tr');
+			tr.appendChild(td(el('input', { type: 'text', name: 'sc_label[]', placeholder: C.i18n.scLabel, 'class': 'minwidth150', value: v.label || '' })));
+			tr.appendChild(td(el('input', { type: 'text', name: 'sc_url[]', placeholder: C.i18n.scUrl, 'class': 'minwidth300', value: v.url || '' })));
+			tr.appendChild(td(removeBtn(tr)));
+			shortcutsT.appendChild(tr);
+		}
+		((C.options && C.options.rules) || []).forEach(addRule);
+		((C.options && C.options.links) || []).forEach(addShortcut);
+		if (!shortcutsT.querySelector('tr')) { addShortcut(); }
+		$('dw_add_rule').addEventListener('click', function (e) { e.preventDefault(); addRule(); });
+		$('dw_add_shortcut').addEventListener('click', function (e) { e.preventDefault(); addShortcut(); });
+
 		/* Form behaviour ------------------------------------------ */
+		var CHARTS = ['bar', 'hbar', 'stacked', 'line', 'area', 'pie', 'doughnut'];
+		var OPT_VISIBLE = {
+			'dw-opt-num': ['kpi', 'kpi_trend', 'gauge', 'counters', 'topn', 'pivot', 'doughnut'],
+			'dw-opt-thr': ['kpi', 'kpi_trend', 'gauge', 'counters'],
+			'dw-opt-gauge': ['gauge'],
+			'dw-opt-table': ['table'],
+			'dw-opt-shortcuts': ['shortcuts']
+		};
+		function show(node, on) { if (node) { node.style.display = on ? '' : 'none'; } }
 		function mode() {
 			var r = form.querySelector('input[name="data_mode"]:checked');
 			return r ? r.value : 'visual';
 		}
 		function toggle() {
 			var t = typeSel.value;
-			var chart = ['bar', 'line', 'pie'].indexOf(t) !== -1;
-			$('dw_visual').style.display = mode() === 'visual' ? '' : 'none';
-			$('dw_sqlblock').style.display = mode() === 'sql' ? '' : 'none';
-			$('dw_axes').style.display = chart ? '' : 'none';
-			$('dw_listhelp').style.display = t === 'list' ? '' : 'none';
-			$('dw_tablehelp').style.display = t === 'table' ? '' : 'none';
-			ySel.multiple = (t !== 'pie');
+			var chart = CHARTS.indexOf(t) !== -1;
+			var data = t !== 'shortcuts';
+			Array.prototype.forEach.call(form.querySelectorAll('.dw-data'), function (n) { show(n, data); });
+			show($('dw_visual'), data && mode() === 'visual');
+			show($('dw_sqlblock'), data && mode() === 'sql');
+			show($('dw_axes'), chart);
+			show($('dw_listhelp'), t === 'list');
+			show($('dw_tablehelp'), t === 'table');
+			show($('dw_test'), data);
+			show(result, data);
+			Object.keys(OPT_VISIBLE).forEach(function (cls) {
+				Array.prototype.forEach.call(form.querySelectorAll('.' + cls), function (n) { show(n, OPT_VISIBLE[cls].indexOf(t) !== -1); });
+			});
+			var help = $('dw_typehelp');
+			help.textContent = (C.typeHelp && C.typeHelp[t]) || '';
+			show(help, !!help.textContent);
+			ySel.multiple = (t !== 'pie' && t !== 'doughnut');
 		}
 
 		function encodeSql(s) { return window.btoa(unescape(encodeURIComponent(s))); }

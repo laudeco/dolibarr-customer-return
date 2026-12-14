@@ -18,7 +18,7 @@ son accueil peut les ajouter via *Personnaliser* (bas de la page d'accueil). Le 
 | Propriété | Valeurs |
 |---|---|
 | Titre | texte |
-| Type | `bar` (barres), `line` (courbes), `pie` (camembert), `list` (liste), `table` (tableau) |
+| Type | voir « Types de widgets » ci-dessous |
 | Actif | oui / non |
 | Données | mode **visuel** ou mode **requête SQL** |
 
@@ -44,13 +44,25 @@ appelle ensuite `ajax/widget_data.php?id=<id>` (JSON) et dessine le widget (Char
 Une seule requête `SELECT` (pas de `;`, pas de commentaires, pas de `INTO`, `SLEEP`, `FOR UPDATE`…), revalidée à chaque exécution.
 Utiliser `llx_` comme préfixe; variables `__ENTITY__` et `__USER_ID__`. Mode réservé aux administrateurs.
 
-### Règles selon le type
+### Types de widgets et colonnes attendues
 
-* **Tableau** : toutes les colonnes sont affichées, une ligne par résultat. Si une colonne `xxx_url` existe avec une colonne `xxx`,
-  `xxx` devient un lien et `xxx_url` n'est pas affichée.
-* **Liste** : la requête retourne **une seule colonne**, ou **deux** si la seconde se termine par `_url` (lien).
-* **Barres / courbes / camembert** : à la configuration, choisir la **colonne X** (libellés) et la/les **colonne(s) Y** (valeurs;
-  plusieurs séries possibles en barres/courbes, une seule en camembert).
+| Type | Données attendues de la requête |
+|---|---|
+| **Graphiques** : barres `bar`, barres horizontales `hbar`, barres empilées `stacked`, courbes `line`, aires `area`, camembert `pie`, anneau `doughnut` | au choix dans la fiche : **colonne X** (libellés) et **colonne(s) Y** (valeurs). Plusieurs séries en barres/empilées/courbes/aires, une seule en camembert/anneau |
+| **KPI** `kpi` | 1 ligne ; la 1re colonne est la valeur. Unité, décimales, seuils de couleur (vert/orange/rouge) |
+| **KPI avec tendance** `kpi_trend` | 1 ligne ; 1re colonne = valeur actuelle, 2e = période précédente → flèche et variation en % |
+| **Jauge** `gauge` | 1re colonne = valeur, 2e (optionnelle) = objectif, sinon champ « Objectif » ; % de progression, seuils en % |
+| **Compteurs** `counters` | 1 ligne ; chaque colonne devient un compteur (libellé = nom de colonne) |
+| **Liste** `list` | **une seule colonne**, ou deux si la seconde se termine par `_url` |
+| **Top N** `topn` | 2 colonnes (libellé, valeur) dans l'ordre de la requête, mini-barres proportionnelles ; `<libellé>_url` rend le libellé cliquable |
+| **Tableau** `table` | toutes les colonnes. Recherche, tri par colonne, format automatique des nombres/dates et couleurs conditionnelles (règles « colonne, opérateur, valeur, couleur ») configurables |
+| **Tableau croisé** `pivot` | 3 colonnes (ligne, colonne, valeur) ; valeurs répétées additionnées, totaux par ligne et par colonne |
+| **Raccourcis** `shortcuts` | pas de requête : boutons « libellé + lien » saisis dans la fiche |
+
+Pour tous les types sauf les raccourcis, `xxx_url` transforme la colonne `xxx` en lien (tableau, KPI, compteurs, top N…).
+Chaque widget a une option d'**actualisation automatique** (en secondes, minimum 10, suspendue quand l'onglet est masqué).
+
+Seuils : « plus haut = mieux » → rouge sous le seuil critique, orange sous le seuil d'alerte ; « plus bas = mieux » → l'inverse.
 
 Les liens (`_url`) acceptent un chemin relatif à Dolibarr commençant par `/` (ex. `/commande/card.php?id=12`) ou une URL `http(s)://`;
 tout autre schéma (`javascript:`…) est ignoré.
@@ -107,5 +119,7 @@ Une table jointe qui dépend d'une autre déclare `'requires' => array('alias')`
   activé sur un vrai Dolibarr**. À valider : insertion des boxes (`llx_boxes_def` / `llx_boxes`), noms de colonnes de la version
   de Dolibarr utilisée pour les types de données du cœur, chemin de Chart.js (`includes/nnnick/chartjs/dist/chart.min.js`;
   à défaut les graphiques s'affichent en tableau).
+* Colonne `options` ajoutée à la table des widgets (JSON) : si une version précédente du module était déjà installée,
+  désactiver puis réactiver le module après avoir exécuté `ALTER TABLE llx_dashwidgets_widget ADD COLUMN options mediumtext;`.
 * Les vues et les dates relatives utilisent la syntaxe MySQL/MariaDB (adaptation PostgreSQL prévue mais non testée).
 * Le filtre multi-société est figé à la création de la vue (entité courante).

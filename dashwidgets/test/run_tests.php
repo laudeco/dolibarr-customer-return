@@ -118,5 +118,67 @@ $w->type = 'pie';
 $p = $w->buildPayload(array('columns' => array('m', 'a', 'b'), 'rows' => array(array('x', '1', '2')), 'truncated' => false));
 check('pie single dataset', count($p['datasets']) === 1);
 
+
+// ---- New widget types
+$mk = function ($type, array $opts = array(), $x = '', $y = '') use ($db) {
+	$w = new DashWidget($db);
+	$w->type = $type; $w->options = $opts; $w->x_column = $x; $w->y_column = $y;
+	return $w;
+};
+$res = function (array $cols, array $rows) { return array('columns' => $cols, 'rows' => $rows, 'truncated' => false, 'error' => ''); };
+
+check('type groups cover 16 types', count(DashWidget::getTypes()) === 16);
+
+$p = $mk('kpi', array('thr_warn' => '100', 'thr_crit' => '50', 'unit' => 'EUR'))->buildPayload($res(array('ca', 'ca_url'), array(array('120.5', '/x'))));
+check('kpi value/status/url/unit', $p['value'] === 120.5 && $p['status'] === 'ok' && $p['url'] === '/dolibarr/x' && $p['unit'] === 'EUR', json_encode($p));
+check('kpi warn', $mk('kpi', array('thr_warn' => '100', 'thr_crit' => '50'))->buildPayload($res(array('a'), array(array('70'))))['status'] === 'warn');
+check('kpi crit', $mk('kpi', array('thr_warn' => '100', 'thr_crit' => '50'))->buildPayload($res(array('a'), array(array('10'))))['status'] === 'crit');
+check('kpi lower is better', $mk('kpi', array('thr_dir' => 'lower', 'thr_warn' => '5', 'thr_crit' => '10'))->buildPayload($res(array('a'), array(array('12'))))['status'] === 'crit');
+check('kpi no thresholds => neutral', $mk('kpi')->buildPayload($res(array('a'), array(array('12'))))['status'] === '');
+check('kpi no row => null', $mk('kpi')->buildPayload($res(array('a'), array()))['value'] === null);
+
+$p = $mk('kpi_trend')->buildPayload($res(array('cur', 'prev'), array(array('150', '100'))));
+check('trend +50%', abs($p['delta'] - 50) < 1e-9 && $p['status'] === 'ok');
+check('trend previous 0', $mk('kpi_trend')->buildPayload($res(array('c', 'p'), array(array('5', '0'))))['delta'] === null);
+check('trend lower better', $mk('kpi_trend', array('thr_dir' => 'lower'))->buildPayload($res(array('c', 'p'), array(array('150', '100'))))['status'] === 'crit');
+
+$p = $mk('gauge', array('thr_warn' => '80', 'thr_crit' => '50'))->buildPayload($res(array('v', 't'), array(array('40', '100'))));
+check('gauge pct + crit', $p['pct'] == 40 && $p['status'] === 'crit' && $p['target'] === 100.0);
+$p = $mk('gauge', array('target' => '200'))->buildPayload($res(array('v'), array(array('50'))));
+check('gauge fixed target', $p['pct'] == 25 && $p['target'] === 200.0);
+
+$p = $mk('counters')->buildPayload($res(array('open', 'open_url', 'late'), array(array('4', '/o', '2'))));
+check('counters', count($p['items']) === 2 && $p['items'][0]['label'] === 'open' && $p['items'][0]['url'] === '/dolibarr/o' && $p['items'][1]['value'] === 2.0, json_encode($p));
+
+$p = $mk('topn')->buildPayload($res(array('customer', 'customer_url', 'total'), array(array('A', '/a', '30'), array('B', '', '10'))));
+check('topn', $p['max'] === 30.0 && $p['items'][0]['url'] === '/dolibarr/a' && $p['items'][1]['value'] === 10.0, json_encode($p));
+
+$p = $mk('pivot')->buildPayload($res(array('cust', 'month', 'amount'), array(array('A', '01', '10'), array('A', '02', '5'), array('B', '01', '7'), array('A', '01', '1'))));
+check('pivot sums + totals', $p['columns'] === array('01', '02') && $p['rows'][0]['cells'] === array(11.0, 5.0) && $p['rows'][1]['cells'] === array(7.0, null) && $p['totals'] === array(18.0, 5.0) && $p['grand'] == 23, json_encode($p));
+
+$p = $mk('table', array('rules' => array(array('col' => 'total', 'op' => 'gt', 'val' => '10', 'color' => 'red')), 'searchable' => 0))->buildPayload($res(array('a', 'total'), array(array('x', '12'))));
+check('table options', $p['searchable'] === 0 && $p['sortable'] === 1 && $p['rules'][0]['color'] === 'red');
+
+$p = $mk('hbar', array(), 'm', 'a')->buildPayload($res(array('m', 'a'), array(array('x', '3'))));
+check('hbar/stacked/area share chart payload', $p['labels'] === array('x') && $p['datasets'][0]['data'] === array(3.0));
+$p = $mk('doughnut', array(), 'm', 'a,b')->buildPayload($res(array('m', 'a', 'b'), array(array('x', '3', '4'))));
+check('doughnut single series', count($p['datasets']) === 1);
+
+$w = $mk('shortcuts', array('links' => array(array('label' => 'New order', 'url' => '/commande/card.php?action=create'), array('label' => 'Bad', 'url' => 'javascript:alert(1)'))));
+$p = $w->buildShortcutsPayload();
+check('shortcuts filtered', count($p['links']) === 1 && $p['links'][0]['url'] === '/dolibarr/commande/card.php?action=create' && !$w->needsQuery());
+
+$p = $mk('refresh_probe', array('refresh' => 30))->buildPayload($res(array('a'), array()));
+check('refresh in payload / bad type error', isset($p['ok']) && $p['ok'] === false);
+$p = $mk('kpi', array('refresh' => 30))->buildPayload($res(array('a'), array(array('1'))));
+check('refresh in payload', $p['refresh'] === 30);
+
+// Column checks of new types
+check('kpi needs a column', count(DashWidgetExecutor::checkColumns('kpi', array())) === 1);
+check('trend needs 2', count(DashWidgetExecutor::checkColumns('kpi_trend', array('a'))) === 1 && DashWidgetExecutor::checkColumns('kpi_trend', array('a', 'b')) === array());
+check('topn 2 cols (+url)', DashWidgetExecutor::checkColumns('topn', array('a', 'a_url', 'b')) === array() && count(DashWidgetExecutor::checkColumns('topn', array('a', 'b', 'c'))) === 1);
+check('pivot 3 cols', DashWidgetExecutor::checkColumns('pivot', array('a', 'b', 'c')) === array() && count(DashWidgetExecutor::checkColumns('pivot', array('a', 'b'))) === 1);
+check('stacked needs x/y', count(DashWidgetExecutor::checkColumns('stacked', array('a', 'b'), '', array())) === 2);
+
 echo $fail ? "\n$fail FAILED\n" : "\nAll tests passed\n";
 exit($fail ? 1 : 0);

@@ -73,7 +73,7 @@ class box_dashwidgets extends ModeleBoxes
 		$base = dol_buildpath('/dashwidgets', 1);
 		$url = dol_escape_htmltag($base.'/ajax/widget_data.php');
 
-		$html = '<div class="dashwidgets-container" data-widget-id="'.$id.'" data-type="'.dol_escape_htmltag($this->widget->type).'" data-url="'.$url.'" data-root="'.dol_escape_htmltag(DOL_URL_ROOT).'" data-error="'.dol_escape_htmltag($langs->trans('DashWidgetLoadError')).'" data-empty="'.dol_escape_htmltag($langs->trans('DashWidgetNoData')).'">';
+		$html = '<div class="dashwidgets-container" data-widget-id="'.$id.'" data-type="'.dol_escape_htmltag($this->widget->type).'" data-url="'.$url.'" data-refresh="'.((int) $this->widget->getOption('refresh', 0)).'" data-root="'.dol_escape_htmltag(DOL_URL_ROOT).'" data-error="'.dol_escape_htmltag($langs->trans('DashWidgetLoadError')).'" data-search="'.dol_escape_htmltag($langs->trans('Search')).'" data-empty="'.dol_escape_htmltag($langs->trans('DashWidgetNoData')).'">';
 		$html .= '<div class="dashwidgets-loading opacitymedium center">'.dol_escape_htmltag($langs->trans('Loading')).'...</div>';
 		$html .= '</div>';
 		// One-shot loader of the front script (no change needed in the page header)

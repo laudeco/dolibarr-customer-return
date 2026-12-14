@@ -93,6 +93,19 @@ $jsConfig = array(
 	'initial' => $cfg,
 	'previewUrl' => dol_buildpath('/dashwidgets/ajax/admin_preview.php', 1),
 	'autoPreview' => (bool) $widget->id,
+	'options' => array(
+		'rules' => isset($widget->options['rules']) ? $widget->options['rules'] : array(),
+		'links' => isset($widget->options['links']) ? $widget->options['links'] : array(),
+	),
+	'typeHelp' => array(
+		'kpi' => $langs->trans('DashWidgetKpiHelp'),
+		'kpi_trend' => $langs->trans('DashWidgetKpiTrendHelp'),
+		'gauge' => $langs->trans('DashWidgetGaugeHelp'),
+		'counters' => $langs->trans('DashWidgetCountersHelp'),
+		'topn' => $langs->trans('DashWidgetTopNHelp'),
+		'pivot' => $langs->trans('DashWidgetPivotHelp'),
+		'stacked' => $langs->trans('DashWidgetStackedHelp'),
+	),
 	'x' => $widget->x_column,
 	'y' => $widget->getYColumns(),
 	'i18n' => array(
@@ -102,6 +115,11 @@ $jsConfig = array(
 		'count' => $langs->trans('DashWidgetCountRows'),
 		'none' => $langs->trans('DashWidgetNone2'),
 		'column' => $langs->trans('DashWidgetColumn'),
+		'ruleOps' => array('gt' => '>', 'gte' => '≥', 'lt' => '<', 'lte' => '≤', 'eq' => '=', 'ne' => '≠', 'contains' => $langs->trans('DashWidgetOpContains')),
+		'colors' => array('green' => $langs->trans('DashWidgetColorGreen'), 'orange' => $langs->trans('DashWidgetColorOrange'), 'red' => $langs->trans('DashWidgetColorRed'), 'blue' => $langs->trans('DashWidgetColorBlue'), 'grey' => $langs->trans('DashWidgetColorGrey')),
+		'scLabel' => $langs->trans('DashWidgetShortcutLabel'),
+		'scUrl' => $langs->trans('DashWidgetShortcutUrl'),
+		'valuePlaceholder' => $langs->trans('DashWidgetValue'),
 		'noColumns' => $langs->trans('DashWidgetNoColumnsYet'),
 		'testOk' => $langs->trans('DashWidgetTestOk'),
 		'sample' => $langs->trans('DashWidgetSample'),
@@ -147,8 +165,12 @@ print '<table class="border centpercent tableforfield">';
 print '<tr><td class="titlefieldcreate fieldrequired">'.$langs->trans('Title').'</td><td><input type="text" name="label" class="minwidth300" maxlength="255" value="'.$e($widget->label).'" required></td></tr>';
 
 print '<tr><td class="fieldrequired">'.$langs->trans('Type').'</td><td><select name="type" id="dw_type" class="minwidth200">';
-foreach (DashWidget::getTypes() as $code => $lab) {
-	print '<option value="'.$code.'"'.$sel($widget->type, $code).'>'.$e($langs->trans($lab)).'</option>';
+foreach (DashWidget::getTypeGroups() as $groupLabel => $codes) {
+	print '<optgroup label="'.$e($langs->trans($groupLabel)).'">';
+	foreach ($codes as $code => $lab) {
+		print '<option value="'.$code.'"'.$sel($widget->type, $code).'>'.$e($langs->trans($lab)).'</option>';
+	}
+	print '</optgroup>';
 }
 print '</select></td></tr>';
 
@@ -159,7 +181,7 @@ print '<tr><td>'.$langs->trans('DashWidgetMaxRows').'</td><td><input type="numbe
 print '<tr><td>'.$langs->trans('DashWidgetOrder').'</td><td><input type="number" name="rank" value="'.((int) $widget->rank).'" class="maxwidth100"></td></tr>';
 
 // Data
-print '<tr><td>'.$langs->trans('DashWidgetDataMode').'</td><td>';
+print '<tr class="dw-data"><td>'.$langs->trans('DashWidgetDataMode').'</td><td>';
 print '<label><input type="radio" name="data_mode" value="visual"'.($mode === 'visual' ? ' checked' : '').'> '.$langs->trans('DashWidgetModeVisual').'</label> &nbsp; ';
 print '<label><input type="radio" name="data_mode" value="sql"'.($mode === 'sql' ? ' checked' : '').'> '.$langs->trans('DashWidgetModeSql').'</label>';
 print '</td></tr>';
@@ -199,8 +221,34 @@ foreach ($widget->getYColumns() as $y) {
 }
 print '</select> <span class="opacitymedium small">'.$langs->trans('DashWidgetYHelp').'</span></td></tr></table></div>';
 
+// Display options (by widget type)
+$opt = function ($k, $d = '') use ($widget) {
+	return $widget->getOption($k, $d);
+};
+$yn = function ($name, $val) use ($langs) {
+	return '<select name="'.$name.'"><option value="1"'.($val ? ' selected' : '').'>'.$langs->trans('Yes').'</option><option value="0"'.($val ? '' : ' selected').'>'.$langs->trans('No').'</option></select>';
+};
+print '<div id="dw_options"><br><div class="titre">'.$langs->trans('DashWidgetDisplayOptions').'</div><table class="border centpercent tableforfield">';
+print '<tr><td class="titlefieldcreate">'.$langs->trans('DashWidgetRefresh').'</td><td><input type="number" name="opt_refresh" min="0" max="86400" class="maxwidth100" value="'.((int) $opt('refresh', 0)).'"> <span class="opacitymedium small">'.$langs->trans('DashWidgetRefreshHelp').'</span></td></tr>';
+print '<tr class="dw-opt dw-opt-num"><td>'.$langs->trans('DashWidgetUnit').'</td><td><input type="text" name="opt_unit" maxlength="16" class="maxwidth100" value="'.$e($opt('unit')).'"> &nbsp; '.$langs->trans('DashWidgetDecimals').' <input type="number" name="opt_decimals" min="0" max="6" class="maxwidth50" value="'.$e($opt('decimals')).'"></td></tr>';
+print '<tr class="dw-opt dw-opt-thr"><td>'.$langs->trans('DashWidgetThresholds').'</td><td>';
+print '<select name="opt_thr_dir"><option value="higher"'.($opt('thr_dir', 'higher') === 'higher' ? ' selected' : '').'>'.$langs->trans('DashWidgetHigherBetter').'</option><option value="lower"'.($opt('thr_dir', 'higher') === 'lower' ? ' selected' : '').'>'.$langs->trans('DashWidgetLowerBetter').'</option></select> ';
+print $langs->trans('DashWidgetThrWarn').' <input type="text" name="opt_thr_warn" class="maxwidth75" value="'.$e($opt('thr_warn')).'"> ';
+print $langs->trans('DashWidgetThrCrit').' <input type="text" name="opt_thr_crit" class="maxwidth75" value="'.$e($opt('thr_crit')).'"> ';
+print '<div class="opacitymedium small">'.$langs->trans('DashWidgetThresholdsHelp').'</div></td></tr>';
+print '<tr class="dw-opt dw-opt-gauge"><td>'.$langs->trans('DashWidgetTarget').'</td><td><input type="text" name="opt_target" class="maxwidth100" value="'.$e($opt('target')).'"> <span class="opacitymedium small">'.$langs->trans('DashWidgetTargetHelp').'</span></td></tr>';
+print '<tr class="dw-opt dw-opt-table"><td>'.$langs->trans('DashWidgetTableOptions').'</td><td>';
+print $langs->trans('DashWidgetSearchable').' '.$yn('opt_searchable', (int) $opt('searchable', 1)).' &nbsp; ';
+print $langs->trans('DashWidgetSortable').' '.$yn('opt_sortable', (int) $opt('sortable', 1)).' &nbsp; ';
+print $langs->trans('DashWidgetAutoFormat').' '.$yn('opt_format', (int) $opt('format', 1)).'</td></tr>';
+print '<tr class="dw-opt dw-opt-table"><td>'.$langs->trans('DashWidgetColorRules').'</td><td><table class="dw-builder" id="dw_rules"></table><a href="#" id="dw_add_rule" class="butActionSmall">+ '.$langs->trans('DashWidgetAddRule').'</a></td></tr>';
+print '<tr class="dw-opt dw-opt-shortcuts"><td>'.$langs->trans('DashWidgetShortcutsList').'</td><td><table class="dw-builder" id="dw_shortcuts"></table><a href="#" id="dw_add_shortcut" class="butActionSmall">+ '.$langs->trans('DashWidgetAddShortcut').'</a>';
+print '<div class="opacitymedium small">'.$langs->trans('DashWidgetShortcutsHelp').'</div></td></tr>';
+print '</table></div>';
+
 print '<div id="dw_listhelp" class="opacitymedium small"><br>'.$langs->trans('DashWidgetListHelp').'</div>';
 print '<div id="dw_tablehelp" class="opacitymedium small"><br>'.$langs->trans('DashWidgetTableHelp').'</div>';
+print '<div id="dw_typehelp" class="opacitymedium small"><br></div>';
 
 print '<br><a href="#" id="dw_test" class="butAction">'.$langs->trans('DashWidgetTest').'</a>';
 print '<div id="dw_result"></div>';

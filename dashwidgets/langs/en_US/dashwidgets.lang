@@ -107,3 +107,59 @@ DashWidgetErrListColumns=A list must return a single column, or two columns whos
 DashWidgetErrXColumn=Choose the X column (it must exist in the query)
 DashWidgetErrYColumn=Choose at least one Y column
 DashWidgetErrYColumnUnknown=Y column "%s" does not exist in the query
+DashWidgetGroupCharts=Charts
+DashWidgetGroupIndicators=Indicators
+DashWidgetGroupLists=Lists and tables
+DashWidgetGroupOther=Other
+DashWidgetTypeHBar=Horizontal bar chart
+DashWidgetTypeStacked=Stacked bar chart
+DashWidgetTypeArea=Area chart
+DashWidgetTypeDoughnut=Doughnut chart
+DashWidgetTypeKpi=KPI (key figure)
+DashWidgetTypeKpiTrend=KPI with trend
+DashWidgetTypeGauge=Gauge / progress
+DashWidgetTypeCounters=Counters row
+DashWidgetTypeTopN=Top N (ranking)
+DashWidgetTypePivot=Pivot table
+DashWidgetTypeShortcuts=Shortcuts
+DashWidgetErrNoShortcut=Add at least one shortcut (label and link)
+DashWidgetErrTrendColumns=A KPI with trend must return at least 2 columns: current value, previous value
+DashWidgetErrTopNColumns=A Top N must return exactly 2 columns (label, value), plus optionally "<label>_url"
+DashWidgetErrPivotColumns=A pivot table must return exactly 3 columns (row, column, value)
+DashWidgetDisplayOptions=Display options
+DashWidgetRefresh=Automatic refresh (seconds)
+DashWidgetRefreshHelp=0 = disabled, minimum 10 seconds. Paused while the tab is hidden.
+DashWidgetUnit=Unit
+DashWidgetDecimals=Decimals
+DashWidgetThresholds=Color thresholds
+DashWidgetHigherBetter=Higher = better
+DashWidgetLowerBetter=Lower = better
+DashWidgetThrWarn=Warning (orange)
+DashWidgetThrCrit=Critical (red)
+DashWidgetThresholdsHelp=Optional. Gauge: thresholds are percentages of the target. KPI with trend: only the direction (better / worse) is used.
+DashWidgetTarget=Target
+DashWidgetTargetHelp=Fixed value used when the query has no 2nd column (target)
+DashWidgetTableOptions=Table
+DashWidgetSearchable=Search
+DashWidgetSortable=Sort by column
+DashWidgetAutoFormat=Auto format (numbers, dates)
+DashWidgetColorRules=Conditional colors
+DashWidgetAddRule=Add a rule
+DashWidgetShortcutsList=Shortcuts
+DashWidgetAddShortcut=Add a shortcut
+DashWidgetShortcutsHelp=Link: Dolibarr path starting with "/" (e.g. /commande/card.php?action=create) or http(s) URL.
+DashWidgetShortcutLabel=Label
+DashWidgetShortcutUrl=Link
+DashWidgetValue=Value
+DashWidgetColorGreen=green
+DashWidgetColorOrange=orange
+DashWidgetColorRed=red
+DashWidgetColorBlue=blue
+DashWidgetColorGrey=grey
+DashWidgetKpiHelp=KPI: the query returns one row; the 1st column is the displayed value (a column "<name>_url" makes it clickable).
+DashWidgetKpiTrendHelp=KPI with trend: 1st column = current value, 2nd column = value of the previous period. The variation in % is computed.
+DashWidgetGaugeHelp=Gauge: 1st column = value, 2nd column (optional) = target; otherwise use the "Target" field.
+DashWidgetCountersHelp=Counters: the 1st row is used, each column becomes a counter (label = column name).
+DashWidgetTopNHelp=Top N: 2 columns (label, value), sorted by the query (ORDER BY ... DESC LIMIT N). A column "<label>_url" makes the label clickable.
+DashWidgetPivotHelp=Pivot table: 3 columns (row, column, value). Repeated values are summed, with totals per row and per column.
+DashWidgetStackedHelp=Stacked bars: choose several Y columns, they are stacked for each X value.

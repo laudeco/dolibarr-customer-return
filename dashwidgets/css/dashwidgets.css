@@ -17,3 +17,43 @@
 .dw-admin .dw-errors { color: #b03a2e; margin: 6px 0; }
 .dw-admin .dw-ok { color: #2a7d3f; margin: 6px 0; }
 .dw-admin pre.dw-generated { white-space: pre-wrap; background: rgba(128,128,128,.1); padding: 6px; }
+
+/* Indicators */
+.dashwidgets-kpi, .dashwidgets-gauge { text-align: center; padding: 14px 6px; }
+.dashwidgets-kpi-value { font-size: 2.4em; font-weight: bold; line-height: 1.1; }
+.dashwidgets-kpi-trend { margin-top: 4px; }
+.dashwidgets-kpi-delta { font-weight: bold; }
+.dashwidgets-wrapperlink { text-decoration: none; color: inherit; display: block; }
+.dw-s-ok .dashwidgets-kpi-value, .dw-s-ok .dashwidgets-counter-value, .dw-s-ok .dashwidgets-kpi-delta { color: #2a7d3f; }
+.dw-s-warn .dashwidgets-kpi-value, .dw-s-warn .dashwidgets-counter-value { color: #d98200; }
+.dw-s-crit .dashwidgets-kpi-value, .dw-s-crit .dashwidgets-counter-value, .dw-s-crit .dashwidgets-kpi-delta { color: #b03a2e; }
+.dw-s-ok .dashwidgets-bar-fill { background: #2a9d8f; }
+.dw-s-warn .dashwidgets-bar-fill { background: #e9a23b; }
+.dw-s-crit .dashwidgets-bar-fill { background: #d62828; }
+.dashwidgets-bar { height: 6px; background: rgba(128,128,128,.2); border-radius: 3px; overflow: hidden; }
+.dashwidgets-bar-big { height: 14px; border-radius: 7px; margin: 8px 12px 4px; }
+.dashwidgets-bar-fill { height: 100%; background: #457b9d; border-radius: inherit; }
+.dashwidgets-counters { display: flex; flex-wrap: wrap; gap: 8px; }
+.dashwidgets-counter { flex: 1 1 110px; text-align: center; padding: 10px 6px; border: 1px solid rgba(128,128,128,.25); border-radius: 6px; }
+.dashwidgets-counter-value { font-size: 1.7em; font-weight: bold; }
+
+/* Top N, tables */
+.dashwidgets-topn { list-style: none; margin: 0; padding: 0; }
+.dashwidgets-topn li { padding: 5px 2px; }
+.dashwidgets-topn-head { display: flex; gap: 8px; margin-bottom: 3px; }
+.dashwidgets-topn-rank { width: 1.6em; opacity: .6; }
+.dashwidgets-topn-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashwidgets-topn-value { font-weight: bold; white-space: nowrap; }
+.dashwidgets-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.dashwidgets-sortable { cursor: pointer; user-select: none; }
+.dashwidgets-total { font-weight: bold; }
+.dashwidgets-doughnut-total { margin-top: 4px; }
+td.dw-c-green { background: rgba(42,157,143,.25); }
+td.dw-c-orange { background: rgba(233,162,59,.3); }
+td.dw-c-red { background: rgba(214,40,40,.22); }
+td.dw-c-blue { background: rgba(69,123,157,.25); }
+td.dw-c-grey { background: rgba(128,128,128,.2); }
+
+/* Shortcuts */
+.dashwidgets-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.dashwidgets-shortcut { margin: 0 !important; }

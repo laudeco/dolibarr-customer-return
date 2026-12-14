@@ -35,6 +35,8 @@ class DashWidget
 	public $y_column = '';
 	public $max_rows = 100;
 	public $rank = 0;
+	/** @var array Display options (refresh, unit, thresholds, table options, shortcuts) */
+	public $options = array();
 
 	/**
 	 * Constructor
@@ -55,23 +57,80 @@ class DashWidget
 	 */
 	public static function getTypes()
 	{
+		$all = array();
+		foreach (self::getTypeGroups() as $codes) {
+			foreach ($codes as $code => $label) {
+				$all[$code] = $label;
+			}
+		}
+		return $all;
+	}
+
+	/**
+	 * Widget types by family (for the select of the admin form)
+	 *
+	 * @return array group translation key => array(code => translation key)
+	 */
+	public static function getTypeGroups()
+	{
 		return array(
-			'bar' => 'DashWidgetTypeBar',
-			'line' => 'DashWidgetTypeLine',
-			'pie' => 'DashWidgetTypePie',
-			'list' => 'DashWidgetTypeList',
-			'table' => 'DashWidgetTypeTable',
+			'DashWidgetGroupCharts' => array(
+				'bar' => 'DashWidgetTypeBar',
+				'hbar' => 'DashWidgetTypeHBar',
+				'stacked' => 'DashWidgetTypeStacked',
+				'line' => 'DashWidgetTypeLine',
+				'area' => 'DashWidgetTypeArea',
+				'pie' => 'DashWidgetTypePie',
+				'doughnut' => 'DashWidgetTypeDoughnut',
+			),
+			'DashWidgetGroupIndicators' => array(
+				'kpi' => 'DashWidgetTypeKpi',
+				'kpi_trend' => 'DashWidgetTypeKpiTrend',
+				'gauge' => 'DashWidgetTypeGauge',
+				'counters' => 'DashWidgetTypeCounters',
+			),
+			'DashWidgetGroupLists' => array(
+				'list' => 'DashWidgetTypeList',
+				'topn' => 'DashWidgetTypeTopN',
+				'table' => 'DashWidgetTypeTable',
+				'pivot' => 'DashWidgetTypePivot',
+			),
+			'DashWidgetGroupOther' => array(
+				'shortcuts' => 'DashWidgetTypeShortcuts',
+			),
 		);
 	}
 
 	/**
-	 * Is it a chart ?
+	 * Is it a chart (X / Y columns to choose) ?
 	 *
 	 * @return bool
 	 */
 	public function isChart()
 	{
-		return in_array($this->type, array('bar', 'line', 'pie'), true);
+		return in_array($this->type, array('bar', 'hbar', 'stacked', 'line', 'area', 'pie', 'doughnut'), true);
+	}
+
+	/**
+	 * Does the widget get its data from a query ? (shortcuts do not)
+	 *
+	 * @return bool
+	 */
+	public function needsQuery()
+	{
+		return $this->type !== 'shortcuts';
+	}
+
+	/**
+	 * Option value
+	 *
+	 * @param  string $key     Option name
+	 * @param  mixed  $default Default value
+	 * @return mixed
+	 */
+	public function getOption($key, $default = '')
+	{
+		return (isset($this->options[$key]) && $this->options[$key] !== '') ? $this->options[$key] : $default;
 	}
 
 	/**
@@ -131,6 +190,8 @@ class DashWidget
 		$this->y_column = (string) $obj->y_column;
 		$this->max_rows = (int) $obj->max_rows;
 		$this->rank = (int) $obj->rank;
+		$opts = json_decode((string) $obj->options, true);
+		$this->options = is_array($opts) ? $opts : array();
 	}
 
 	/**
@@ -226,6 +287,82 @@ class DashWidget
 			'orderdir' => (GETPOST('vorderdir', 'aZ09') === 'DESC') ? 'DESC' : 'ASC',
 			'limit' => (int) GETPOST('vlimit', 'int'),
 		);
+
+		$this->options = $this->readOptionsFromRequest($arr);
+
+		if ($this->type === 'shortcuts') {	// no data query
+			$this->data_mode = 'sql';
+			$this->query_sql = '';
+			$this->visual_config = array();
+		}
+	}
+
+	/**
+	 * Clean a numeric option
+	 *
+	 * @param  string $v Raw value
+	 * @return string    Normalized number or ''
+	 */
+	protected static function cleanNumber($v)
+	{
+		$v = trim((string) $v);
+		return preg_match('/^-?\d+([.,]\d+)?$/', $v) ? str_replace(',', '.', $v) : '';
+	}
+
+	/**
+	 * Read the display options of the form (flat parallel arrays for repeated lines)
+	 *
+	 * @param  callable $arr Function returning an array request parameter
+	 * @return array
+	 */
+	protected function readOptionsFromRequest($arr)
+	{
+		$o = array();
+		$refresh = (int) GETPOST('opt_refresh', 'int');
+		$o['refresh'] = ($refresh <= 0) ? 0 : max(10, min(86400, $refresh));
+		$o['unit'] = dol_trunc(trim(GETPOST('opt_unit', 'alphanohtml')), 16, 'right', 'UTF-8', 1);
+		$dec = GETPOST('opt_decimals', 'alpha');
+		$o['decimals'] = ($dec === '' || !ctype_digit($dec)) ? '' : (string) min(6, (int) $dec);
+		$o['thr_warn'] = self::cleanNumber(GETPOST('opt_thr_warn', 'alphanohtml'));
+		$o['thr_crit'] = self::cleanNumber(GETPOST('opt_thr_crit', 'alphanohtml'));
+		$o['thr_dir'] = (GETPOST('opt_thr_dir', 'aZ09') === 'lower') ? 'lower' : 'higher';
+		$o['target'] = self::cleanNumber(GETPOST('opt_target', 'alphanohtml'));
+		$o['searchable'] = GETPOST('opt_searchable', 'int') ? 1 : 0;
+		$o['sortable'] = GETPOST('opt_sortable', 'int') ? 1 : 0;
+		$o['format'] = GETPOST('opt_format', 'int') ? 1 : 0;
+
+		// Conditional colors (tables)
+		$rc = $arr('rule_col');
+		$ro = $arr('rule_op');
+		$rv = $arr('rule_val');
+		$rk = $arr('rule_color');
+		$rules = array();
+		foreach ($rc as $i => $col) {
+			$col = trim($col);
+			$op = isset($ro[$i]) ? $ro[$i] : '';
+			$color = isset($rk[$i]) ? $rk[$i] : '';
+			if ($col === '' || !preg_match('/^[A-Za-z0-9_]+$/', $col) || !in_array($op, array('gt', 'gte', 'lt', 'lte', 'eq', 'ne', 'contains'), true)
+				|| !in_array($color, array('green', 'orange', 'red', 'blue', 'grey'), true)) {
+				continue;
+			}
+			$rules[] = array('col' => $col, 'op' => $op, 'val' => isset($rv[$i]) ? trim($rv[$i]) : '', 'color' => $color);
+		}
+		$o['rules'] = $rules;
+
+		// Shortcuts
+		$sl = $arr('sc_label');
+		$su = $arr('sc_url');
+		$links = array();
+		foreach ($sl as $i => $label) {
+			$label = trim($label);
+			$url = isset($su[$i]) ? trim($su[$i]) : '';
+			if ($label !== '' && $url !== '') {
+				$links[] = array('label' => $label, 'url' => $url);
+			}
+		}
+		$o['links'] = $links;
+
+		return $o;
 	}
 
 	// ------------------------------------------------------------------
@@ -294,6 +431,13 @@ class DashWidget
 			$out['errors'][] = $langs->trans('DashWidgetErrBadType');
 		}
 
+		if ($this->type === 'shortcuts') {
+			if (empty($this->options['links'])) {
+				$out['errors'][] = $langs->trans('DashWidgetErrNoShortcut');
+			}
+			return $out;
+		}
+
 		try {
 			$q = $this->buildQuery();
 		} catch (InvalidArgumentException $e) {
@@ -325,6 +469,48 @@ class DashWidget
 	}
 
 	/**
+	 * Color status of a value from the thresholds options (warn / crit, direction).
+	 *
+	 * @param  float|null $v Value
+	 * @return string        ok | warn | crit | '' (no threshold configured)
+	 */
+	public function statusFor($v)
+	{
+		$warn = $this->getOption('thr_warn', '');
+		$crit = $this->getOption('thr_crit', '');
+		if ($v === null || ($warn === '' && $crit === '')) {
+			return '';
+		}
+		if ($this->getOption('thr_dir', 'higher') === 'lower') {	// lower is better
+			if ($crit !== '' && $v > (float) $crit) {
+				return 'crit';
+			}
+			if ($warn !== '' && $v > (float) $warn) {
+				return 'warn';
+			}
+			return 'ok';
+		}
+		if ($crit !== '' && $v < (float) $crit) {
+			return 'crit';
+		}
+		if ($warn !== '' && $v < (float) $warn) {
+			return 'warn';
+		}
+		return 'ok';
+	}
+
+	/**
+	 * Numeric value of a cell (null if not numeric)
+	 *
+	 * @param  mixed $v Value
+	 * @return float|null
+	 */
+	protected static function num($v)
+	{
+		return is_numeric($v) ? (float) $v : null;
+	}
+
+	/**
 	 * Turn the result of a query into the JSON payload understood by js/dashwidgets.js
 	 *
 	 * @param  array $res Result of DashWidgetExecutor::run()
@@ -334,7 +520,38 @@ class DashWidget
 	{
 		$cols = $res['columns'];
 		$rows = $res['rows'];
-		$payload = array('ok' => true, 'type' => $this->type, 'truncated' => $res['truncated']);
+		$payload = array(
+			'ok' => true,
+			'type' => $this->type,
+			'truncated' => $res['truncated'],
+			'refresh' => (int) $this->getOption('refresh', 0),
+			'unit' => (string) $this->getOption('unit', ''),
+			'decimals' => $this->getOption('decimals', ''),
+		);
+
+		// Columns that are not link columns of another column
+		$plain = array();
+		$urlOf = array();	// index of displayed column => index of its _url column
+		$hidden = array();
+		foreach ($cols as $i => $name) {
+			if (DashWidgetExecutor::isUrlColumn($name)) {
+				$base = array_search(substr($name, 0, -4), $cols, true);
+				if ($base !== false) {
+					$urlOf[$base] = $i;
+					$hidden[$i] = true;
+					continue;
+				}
+			}
+			$plain[] = $i;
+		}
+		if (DashWidgetExecutor::checkColumns($this->type, $cols, $this->x_column, $this->isChart() ? $this->getYColumns() : array())) {
+			global $langs;
+			return array('ok' => false, 'error' => $langs->trans('DashWidgetLoadError'));
+		}
+		$first = $rows ? $rows[0] : null;
+		$cell = function ($row, $i) use ($urlOf) {
+			return isset($urlOf[$i]) ? dashwidgetsSafeUrl($row[$urlOf[$i]]) : '';
+		};
 
 		switch ($this->type) {
 			case 'list':
@@ -348,50 +565,132 @@ class DashWidget
 				$payload['items'] = $items;
 				break;
 
-			case 'table':
-				$urlOf = array();	// index of displayed column => index of its _url column
-				$hidden = array();
-				foreach ($cols as $i => $name) {
-					if (DashWidgetExecutor::isUrlColumn($name)) {
-						$base = array_search(substr($name, 0, -4), $cols, true);
-						if ($base !== false) {
-							$urlOf[$base] = $i;
-							$hidden[$i] = true;
-						}
-					}
+			case 'topn':
+				$items = array();
+				$max = 0;
+				foreach ($rows as $row) {
+					$v = self::num($row[$plain[1]]);
+					$items[] = array('label' => (string) $row[$plain[0]], 'value' => $v === null ? 0 : $v, 'url' => $cell($row, $plain[0]) ?: $cell($row, $plain[1]));
+					$max = max($max, $v === null ? 0 : abs($v));
 				}
+				$payload['items'] = $items;
+				$payload['max'] = $max;
+				break;
+
+			case 'table':
 				$headers = array();
-				foreach ($cols as $i => $name) {
-					if (empty($hidden[$i])) {
-						$headers[] = $name;
-					}
+				foreach ($plain as $i) {
+					$headers[] = $cols[$i];
 				}
 				$outRows = array();
 				foreach ($rows as $row) {
 					$cells = array();
-					foreach ($cols as $i => $name) {
-						if (!empty($hidden[$i])) {
-							continue;
+					foreach ($plain as $i) {
+						$c = array('v' => ($row[$i] === null ? '' : (string) $row[$i]));
+						$u = $cell($row, $i);
+						if ($u !== '') {
+							$c['u'] = $u;
 						}
-						$cell = array('v' => ($row[$i] === null ? '' : (string) $row[$i]));
-						if (isset($urlOf[$i])) {
-							$u = dashwidgetsSafeUrl($row[$urlOf[$i]]);
-							if ($u !== '') {
-								$cell['u'] = $u;
-							}
-						}
-						$cells[] = $cell;
+						$cells[] = $c;
 					}
 					$outRows[] = $cells;
 				}
 				$payload['columns'] = $headers;
 				$payload['rows'] = $outRows;
+				$payload['searchable'] = (int) $this->getOption('searchable', 1);
+				$payload['sortable'] = (int) $this->getOption('sortable', 1);
+				$payload['format'] = (int) $this->getOption('format', 1);
+				$payload['rules'] = isset($this->options['rules']) && is_array($this->options['rules']) ? $this->options['rules'] : array();
 				break;
 
-			default:	// bar, line, pie
+			case 'pivot':
+				// 3 columns: row label, column label, value (summed when repeated)
+				list($ri, $ci, $vi) = array($plain[0], $plain[1], $plain[2]);
+				$rowKeys = array();
+				$colKeys = array();
+				$matrix = array();
+				foreach ($rows as $row) {
+					$r = (string) $row[$ri];
+					$c = (string) $row[$ci];
+					if (!isset($rowKeys[$r])) {
+						$rowKeys[$r] = count($rowKeys);
+					}
+					if (!isset($colKeys[$c])) {
+						$colKeys[$c] = count($colKeys);
+					}
+					$v = self::num($row[$vi]);
+					$matrix[$r][$c] = (isset($matrix[$r][$c]) ? $matrix[$r][$c] : 0) + ($v === null ? 0 : $v);
+				}
+				$colNames = array_keys($colKeys);
+				$outRows = array();
+				$colTotals = array_fill(0, count($colNames), 0);
+				$grand = 0;
+				foreach ($rowKeys as $r => $unused) {
+					$cells = array();
+					$total = 0;
+					foreach ($colNames as $k => $c) {
+						$v = isset($matrix[$r][$c]) ? $matrix[$r][$c] : null;
+						$cells[] = $v;
+						$total += $v === null ? 0 : $v;
+						$colTotals[$k] += $v === null ? 0 : $v;
+					}
+					$grand += $total;
+					$outRows[] = array('label' => $r, 'cells' => $cells, 'total' => $total);
+				}
+				$payload['corner'] = $cols[$ri].' / '.$cols[$ci];
+				$payload['columns'] = $colNames;
+				$payload['rows'] = $outRows;
+				$payload['totals'] = $colTotals;
+				$payload['grand'] = $grand;
+				break;
+
+			case 'kpi':
+				$v = $first ? self::num($first[$plain[0]]) : null;
+				$payload['value'] = $v;
+				$payload['url'] = $first ? $cell($first, $plain[0]) : '';
+				$payload['status'] = $this->statusFor($v);
+				break;
+
+			case 'kpi_trend':
+				$cur = $first ? self::num($first[$plain[0]]) : null;
+				$prev = $first ? self::num($first[$plain[1]]) : null;
+				$delta = ($cur !== null && $prev !== null && $prev != 0) ? (($cur - $prev) / abs($prev)) * 100 : null;
+				$payload['value'] = $cur;
+				$payload['previous'] = $prev;
+				$payload['delta'] = $delta;
+				$payload['url'] = $first ? $cell($first, $plain[0]) : '';
+				$payload['status'] = ($delta === null || $delta == 0) ? '' : ((($delta > 0) === ($this->getOption('thr_dir', 'higher') !== 'lower')) ? 'ok' : 'crit');
+				break;
+
+			case 'gauge':
+				$v = $first ? self::num($first[$plain[0]]) : null;
+				$target = ($first && isset($plain[1])) ? self::num($first[$plain[1]]) : null;
+				if ($target === null && $this->getOption('target', '') !== '') {
+					$target = (float) $this->getOption('target');
+				}
+				$pct = ($v !== null && $target) ? ($v / $target) * 100 : null;
+				$payload['value'] = $v;
+				$payload['target'] = $target;
+				$payload['pct'] = $pct;
+				$payload['status'] = $this->statusFor($pct);
+				$payload['url'] = $first ? $cell($first, $plain[0]) : '';
+				break;
+
+			case 'counters':
+				$items = array();
+				if ($first) {
+					foreach ($plain as $i) {
+						$v = self::num($first[$i]);
+						$items[] = array('label' => $cols[$i], 'value' => $v, 'raw' => (string) $first[$i], 'url' => $cell($first, $i), 'status' => $this->statusFor($v));
+					}
+				}
+				$payload['items'] = $items;
+				break;
+
+			default:	// bar, hbar, stacked, line, area, pie, doughnut
 				$xi = array_search($this->x_column, $cols, true);
 				$ys = $this->getYColumns();
-				if ($this->type === 'pie') {
+				if (in_array($this->type, array('pie', 'doughnut'), true)) {
 					$ys = array_slice($ys, 0, 1);
 				}
 				$labels = array();
@@ -415,6 +714,23 @@ class DashWidget
 		}
 
 		return $payload;
+	}
+
+	/**
+	 * Payload of a "shortcuts" widget (no query)
+	 *
+	 * @return array
+	 */
+	public function buildShortcutsPayload()
+	{
+		$links = array();
+		foreach ((isset($this->options['links']) && is_array($this->options['links'])) ? $this->options['links'] : array() as $l) {
+			$u = dashwidgetsSafeUrl($l['url']);
+			if ($u !== '') {
+				$links[] = array('label' => (string) $l['label'], 'url' => $u);
+			}
+		}
+		return array('ok' => true, 'type' => 'shortcuts', 'links' => $links, 'refresh' => 0);
 	}
 
 	// ------------------------------------------------------------------
@@ -449,10 +765,10 @@ class DashWidget
 		$isNew = empty($this->id);
 
 		if ($isNew) {
-			$sql = "INSERT INTO ".MAIN_DB_PREFIX."dashwidgets_widget (entity, label, type, active, data_mode, query_sql, visual_config, view_name, x_column, y_column, max_rows, rank, date_creation, fk_user_creat)";
+			$sql = "INSERT INTO ".MAIN_DB_PREFIX."dashwidgets_widget (entity, label, type, active, data_mode, query_sql, visual_config, view_name, x_column, y_column, options, max_rows, rank, date_creation, fk_user_creat)";
 			$sql .= " VALUES (".((int) $this->entity).", '".$this->db->escape($this->label)."', '".$this->db->escape($this->type)."', ".((int) $this->active).",";
 			$sql .= " '".$this->db->escape($this->data_mode)."', '".$this->db->escape($this->query_sql)."', '".$this->db->escape($cfgJson)."', '',";
-			$sql .= " '".$this->db->escape($this->x_column)."', '".$this->db->escape($this->y_column)."', ".((int) $this->max_rows).", ".((int) $this->rank).",";
+			$sql .= " '".$this->db->escape($this->x_column)."', '".$this->db->escape($this->y_column)."', '".$this->db->escape(json_encode($this->options))."', ".((int) $this->max_rows).", ".((int) $this->rank).",";
 			$sql .= " '".$this->db->idate(dol_now())."', ".((int) $user->id).")";
 			if (!$this->db->query($sql)) {
 				$this->errors[] = $this->db->lasterror();
@@ -482,6 +798,7 @@ class DashWidget
 		$sql .= " data_mode = '".$this->db->escape($this->data_mode)."', query_sql = '".$this->db->escape($this->query_sql)."',";
 		$sql .= " visual_config = '".$this->db->escape($cfgJson)."', view_name = '".$this->db->escape($viewName)."',";
 		$sql .= " x_column = '".$this->db->escape($this->x_column)."', y_column = '".$this->db->escape($this->y_column)."',";
+		$sql .= " options = '".$this->db->escape(json_encode($this->options))."',";
 		$sql .= " max_rows = ".((int) $this->max_rows).", rank = ".((int) $this->rank).", fk_user_modif = ".((int) $user->id);
 		$sql .= " WHERE rowid = ".((int) $this->id);
 		if (!$this->db->query($sql)) {
